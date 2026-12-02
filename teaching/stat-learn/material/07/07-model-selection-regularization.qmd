@@ -12,53 +12,54 @@ execute:
 ---
 
 # Regularization
-Now that we know how to use model validation to check for overfitting, we might want to help *fix* overfitting. We do this with **regularization** which helps take a model thats to the righthand side of our Bias Variance graph and move it towards the center by making our model *simpler*. 
 
-One way we can do that is by *penalizing* the coefficients of our model if they're too large in magnitude (far away from 0 in either direction). 
+Now that we know how to use model validation to check for overfitting, we might want to help *fix* overfitting. We do this with **regularization**, which helps take a model that's on the right-hand side of our Bias Variance graph and move it towards the center by making our model *simpler*.
+
+One way we can do that is by *penalizing* the coefficients of our model if they're too large in magnitude (far away from 0 in either direction).
 
 ## LASSO
+
 LASSO penalizes the sum of the *absolute value* of the coefficients by adding a penalty term to the loss function:
 
-$$ \underbrace{\text{RSS}}_{\sum(x_i - \hat{x_i})^2} + \lambda \sum | \beta_i |$$
+$$ \underbrace{\text{RSS}}_{\sum_{i=1}^n (y_i - \hat{y}_i)^2} + \lambda \sum_{j=1}^p | \beta_j |$$
 
 LASSO has the benefit of tending to drag coefficients that don't "pull their weight" to *exactly* 0, thus removing them from the model.
 
-
 ## Ridge
+
 Ridge penalizes the sum of the *squared* coefficients by adding a penalty term to the loss function:
 
-$$ \underbrace{\text{RSS}}_{\sum(x_i - \hat{x_i})^2} + \lambda \sum  \beta_i^2$$
+$$ \underbrace{\text{RSS}}_{\sum_{i=1}^n (y_i - \hat{y}_i)^2} + \lambda \sum_{j=1}^p \beta_j^2$$
 
 Unlike LASSO, Ridge tends to drag coefficients that don't "pull their weight" to *near* 0, thus NOT removing them from the model.
 
-
 ## Penalties in General
-Both models create a tug-of-war where coefficients ($\beta_i$) need to "pull their weight" by reducing the Sum of Squared Residuals ($\text{RSS}$) in order to be "worth" having a large value in the penalty. 
 
-The hyperparameter $\lambda$ controls how *much* coefficients are penalized. 
+Both models create a tug-of-war where coefficients ($\beta_j$) need to "pull their weight" by reducing the Sum of Squared Residuals ($\text{RSS}$) in order to be "worth" having a large value in the penalty.
+
+The hyperparameter $\lambda$ controls how *much* coefficients are penalized.
 
 ### *Question*
-If $\lambda = 0$, what happens to our model?
 
+If $\lambda = 0$, what happens to our model?
 
 ## Alternative Regularization Explanation
 
 You can also think of Ridge and LASSO as having a "budget" for how big the sum of your (squared or absolute valued) coefficients can be.
 
-<img src="https://drive.google.com/uc?export=view&id=1y_GJ-Y7t2sYU_gVSkJjlYWnnoZmHcTQk" width = "600"/>
+<img src="https://drive.google.com/uc?export=view&amp;id=1y_GJ-Y7t2sYU_gVSkJjlYWnnoZmHcTQk" width="600"/>
 
-This graph shows the concept of LASSO and RIDGE in a simple 2-parameter situation. The teal/blue circle (right) and square (left) represent the values for $\beta_1$ and $\beta_2$ that satisfy the "budget" for our coefficients. The dot in the middle of the red rings represents what the coefficients would be if we did not add a penalty at all. As you move from the inner to the outer red rings, the Residual Sums of Squares (RSS) goes up, meaning that our model is worse at accurately predicting data in our sample (remember that we're giving up accuracy in the *current* sample, to hopefully gain accuracy out-of-sample).
+This graph shows the concept of LASSO and RIDGE in a simple 2-parameter situation. The teal/blue circle (right) and diamond (left) represent the values for $\beta_1$ and $\beta_2$ that satisfy the "budget" for our coefficients. The dot in the middle of the red rings represents what the coefficients would be if we did not add a penalty at all. As you move from the inner to the outer red rings, the Residual Sums of Squares (RSS) goes up, meaning that our model is worse at accurately predicting data in our sample (remember that we're giving up accuracy in the *current* sample, to hopefully gain accuracy out-of-sample).
 
 You can see that the coefficients chosen by LASSO/Ridge occur at the point of the teal/blue area that meets the red rings. This is because 1) when we penalize our model, it HAS to fit within the contraints we give it (the teal/blue area) but 2) we still want the RSS to be as small as possible (a model that's bad on ALL data sets isn't useful).
 
 ## How to choose between LASSO and Ridge?
 
-In general: if you want to do variable selection (i.e. completely remove some variables), choose LASSO. But in the real world, people often use something called Elastic Net, which adds both LASSO (L1) *and* Ridge (L2) penalties to the loss function (see [here](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.ElasticNetCV.html)).
+In general: if you want to do variable selection (i.e. completely remove some variables), choose LASSO. But in the real world, people often use something called Elastic Net, which adds both LASSO (L1) *and* Ridge (L2) penalties to the loss function (in R: `glmnet()` with `0 < alpha < 1`, see the [glmnet vignette](https://glmnet.stanford.edu/articles/glmnet.html)).
 
 # Ridge and LASSO in R
+
 We apply both Ridge and LASSO to the Amazon book data set from before.
-
-
 
 ```{r}
 #| label: load-pckgs
@@ -74,14 +75,11 @@ library(leaps) # install if not on your machine
 library(ISLR2) # data used from book package
 ```
 
-
-
 Note, when using `glmnet`, the alpha argument determines the penalty term:
 
 - If alpha = 0: pure ridge
 - If alpha = 1: pure lasso
-- If alpha = 0.5: half ridge + half lasso
-
+- If 0 < alpha < 1: elastic net, a mix of both penalties (e.g. alpha = 0.5); glmnet's penalty is $\lambda\left[\frac{1-\alpha}{2}\|\beta\|_2^2 + \alpha\|\beta\|_1\right]$
 
 ## LASSO
 
@@ -157,7 +155,6 @@ resultsL |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 ```
 
-
 ## Ridge
 
 ```{r}
@@ -215,19 +212,18 @@ resultsR |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 ```
 
-
 ### Question
-Interpret the results from LASSO and Rdige Regression.
 
+Interpret the results from LASSO and Ridge Regression.
 
 ::: {.callout-tip collapse="true"}
 ### Answer
-- Ridge Regression shows better test performance than LASSO, with a **lower Test MSE** (4.94 vs 5.39) and **higher Test R²** (0.656 vs 0.624).  
-- **LASSO** fits the training data slightly better, but this advantage does not translate into improved test accuracy.  
-- The similarity in **MAE** and **MAPE** across models indicates both methods capture overall price patterns comparably.  
-- The stronger generalization of Ridge suggests that, for this dataset, **Ridge is the preferred regularization method**, producing more stable estimates without overshrinking important predictors. In other words, Ridge generalizes slightly better than LASSO on this dataset. Ridge has lower Test MSE (4.94 vs 5.39) and higher Test R² (0.656 vs 0.624).
-:::
 
+-   On this split, ridge has a test MSE of `r round(resultsR$MSE[2], 2)` and a test $R^2$ of `r round(resultsR$R2[2], 3)`; LASSO has a test MSE of `r round(resultsL$MSE[2], 2)` and a test $R^2$ of `r round(resultsL$R2[2], 3)`.
+-   Compare the train and test rows: a model that fits the training data better does not necessarily predict new data better.
+-   MAE and MAPE are similar for both models, so both capture the overall price pattern comparably.
+-   The difference between the two methods is small and comes from a single 80/20 split with a small test set. With a different split it could go the other way. To compare the methods properly, use cross-validation (or repeat the split several times) rather than one test set.
+:::
 
 ## Plotting Regularization Paths
 
@@ -235,9 +231,11 @@ Interpret the results from LASSO and Rdige Regression.
 #| label: plot-reg
 #| fig-height: 10
 #| fig-width: 10
-# Fit models
-ridge_fit <- glmnet(X, y, alpha = 0)
-lasso_fit <- glmnet(X, y, alpha = 1)
+# Fit models on standardized predictors, so that coefficients (and their norms)
+# are on a comparable scale; glmnet expects a matrix, not a tibble
+X_std <- scale(as.matrix(X))
+ridge_fit <- glmnet(X_std, y, alpha = 0)
+lasso_fit <- glmnet(X_std, y, alpha = 1)
 
 # Convert glmnet output to long data frame 
 extract_paths <- function(fit, model_name) {
@@ -272,7 +270,7 @@ g_ridge <- paths %>%
   ggplot(aes(x = log_lambda, y = estimate, color = term)) +
   geom_line(linewidth = 1) +
   labs(title = "Ridge Regularization Paths",
-       x = "log(lambda)", y = "Coefficient") +
+       x = "log(lambda)", y = "Standardized coefficient") +
   theme_minimal(base_size = 14) +
   theme(legend.position = "none")
 
@@ -282,7 +280,7 @@ g_lasso <- paths %>%
   ggplot(aes(x = log_lambda, y = estimate, color = term)) +
   geom_line(linewidth = 1) +
   labs(title = "Lasso Regularization Paths",
-       x = "log(lambda)", y = "Coefficient") +
+       x = "log(lambda)", y = "Standardized coefficient") +
   theme_minimal(base_size = 14) +
   theme(legend.position = "none")
 
@@ -301,7 +299,7 @@ g_ridgenorms <- paths_norm %>%
   ggplot(aes(x = l2_norm, y = estimate, color = term)) +
   geom_line(linewidth = 1) +
   labs(title = "Ridge Regularization Paths",
-       x = "L2 Norm of Coefficients", y = "Coefficient") +
+       x = "L2 Norm of Coefficients", y = "Standardized coefficient") +
   theme_minimal(base_size = 14) +
   theme(legend.position = "none")
 
@@ -310,30 +308,28 @@ g_lassonorms <- paths_norm %>%
   ggplot(aes(x = l1_norm, y = estimate, color = term)) +
   geom_line(linewidth = 1) +
   labs(title = "Lasso Regularization Paths",
-       x = "L1 Norm of Coefficients", y = "Coefficient") +
+       x = "L1 Norm of Coefficients", y = "Standardized coefficient") +
   theme_minimal(base_size = 14) +
   theme(legend.position = "bottom")
 
 
 # Combine all
 (g_ridge + g_lasso) / (g_ridgenorms + g_lassonorms)
-
 ```
 
-Note that we can use `glmnet()` to plot these regularizations plots directly, we do this in the next part. However, the x axis will then look slightly different as `glmnet()` uses norms as x axes, making the plot independent of the specific $\lambda$ scale.
+Note that we can also plot regularization paths directly with `plot()` on a `glmnet` object; we do this in the next part. The x-axis will then look different: by default, `plot()` uses the $\ell_1$ norm of the coefficients as x-axis (for ridge too), which makes the plot independent of the specific $\lambda$ scale.
 
 Also note that in the above plot, each model is using its own $\lambda$ sequence generated by `glmnet()`, so:
 
-- Ridge might use $\lambda$ from $0.1 \rightarrow 10^4$
-- Lasso might use $\lambda$ from $10^{-4} \rightarrow 10^2$
-
-This is because ridge and lasso get different grids, leading to different x-axis ranges. You can of course set the same grid for both which we do in the next part.
+- glmnet chooses the largest $\lambda$ (where all coefficients are 0 or close to 0) differently for ridge and lasso,
+- so the two plots cover different $\lambda$ ranges and their x-axes are not directly comparable. You can of course set the same grid for both which we do in the next part.
 
 # Classwork: Linear Models and Regularization Methods (from ISLR2)
 
 ## Subset Selection Methods
 
 ### Best Subset Selection
+
 Here we apply the best subset selection approach to the `Hitters` data from the `ISLR2` package. We wish to predict a baseball player's `Salary` on the basis of various statistics associated with performance in the previous year.
 
 First of all, we note that the `Salary` variable is missing for some of the players. The `is.na()` function can be used to identify the missing observations. It returns a vector of the same length as the input vector, with a `TRUE` for any elements that are missing, and a `FALSE` for non-missing elements. The `sum()` function can then be used to count all of the missing elements.
@@ -344,6 +340,7 @@ names(Hitters)
 dim(Hitters)
 sum(is.na(Hitters$Salary))
 ```
+
 Hence we see that `Salary` is missing for $59$ players. The `na.omit()` function removes all of the rows that have missing values in any variable.
 
 ```{r}
@@ -352,6 +349,7 @@ Hitters <- na.omit(Hitters)
 dim(Hitters)
 sum(is.na(Hitters))
 ```
+
 The `regsubsets()` function (part of the `leaps` library) performs best subset selection by identifying the best model that contains a given number of predictors, where *best* is quantified using RSS. The syntax is the same as for `lm()`. The `summary()` command outputs the best set of variables for each model size.
 
 ```{r}
@@ -403,7 +401,7 @@ df_long %>%
   theme_minimal()
 ```
 
-The `which.max()` function can be used to identify the location of the maximum point of a vector. We will now plot a red dot to indicate the model with the largest adjusted $R^2$ statistic.
+The `which.max()` function can be used to identify the location of the maximum point of a vector. We will now plot a dot to indicate the model with the largest adjusted $R^2$ statistic.
 
 ```{r}
 #| label: max-r2
@@ -416,7 +414,7 @@ df %>%
   ggplot(aes(x = Variables, y = adjR2)) +
   geom_line() + 
   geom_point(aes(x = max_index, y = adjR2[max_index]),
-             color = "red", size = 4, shape = 20) + 
+             color = "#2A9191", size = 4, shape = 20) + 
   labs(x = "Number of Variables", y = "Adjusted R²") +
   theme_minimal()
 ```
@@ -435,7 +433,7 @@ df %>%
   ggplot(aes(x = Variables, y = Cp)) +
   geom_line() + 
   geom_point(aes(x = min_cp, y = Cp[min_cp]),
-             color = "red", size = 4, shape = 20) + 
+             color = "#2A9191", size = 4, shape = 20) + 
   labs(x = "Number of Variables", y = "Cp") +
   theme_minimal()
 
@@ -443,7 +441,7 @@ df %>%
   ggplot(aes(x = Variables, y = BIC)) +
   geom_line() + 
   geom_point(aes(x = min_bic, y = BIC[min_bic]),
-             color = "red", size = 4, shape = 20) + 
+             color = "#2A9191", size = 4, shape = 20) + 
   labs(x = "Number of Variables", y = "BIC") +
   theme_minimal()
 ```
@@ -629,7 +627,7 @@ coef(reg.best, 10)
 
 ## Ridge Regression and the Lasso
 
-We will use the `glmnet` package in order to perform ridge regression and the lasso. The main function in this package is `glmnet()`, which can be used to fit ridge regression models, lasso models, and more. This function has slightly different syntax from other model-fitting functions that we have encountered thus far in this book. In particular, we must pass in an `x` matrix as well as a `y` vector, and we do not use the `y ~ x` syntax. We will now perform ridge regression and the lasso in order to predict `Salary` on the `Hitters` data. Before proceeding ensure that the missing values have been removed from the data, as described in Section 6.5.1.
+We will use the `glmnet` package in order to perform ridge regression and the lasso. The main function in this package is `glmnet()`, which can be used to fit ridge regression models, lasso models, and more. This function has slightly different syntax from other model-fitting functions that we have encountered thus far in this book. In particular, we must pass in an `x` matrix as well as a `y` vector, and we do not use the `y ~ x` syntax. We will now perform ridge regression and the lasso in order to predict `Salary` on the `Hitters` data. Before proceeding, ensure that the missing values have been removed from the data, as described above (Best Subset Selection).
 
 ```{r}
 #| label: vars-definitions
@@ -680,7 +678,7 @@ We can use the `predict()` function for a number of purposes. For instance, we c
 predict(ridge.mod, s = 50, type = "coefficients")[1:20, ]
 ```
 
-We now split the samples into a training set and a test set in order to estimate the test error of ridge regression and the lasso. There are two common ways to randomly split a data set. The first is to produce a random vector of `TRUE`, `FALSE` elements and select the observations corresponding to `TRUE` for the training data. The second is to randomly choose a subset of numbers between $1$ and $n$; these can then be used as the indices for the training observations. The two approaches work equally well. We used the former method in Section 6.5.1. Here we demonstrate the latter approach.
+We now split the samples into a training set and a test set in order to estimate the test error of ridge regression and the lasso. There are two common ways to randomly split a data set. The first is to produce a random vector of `TRUE`, `FALSE` elements and select the observations corresponding to `TRUE` for the training data. The second is to randomly choose a subset of numbers between $1$ and $n$; these can then be used as the indices for the training observations. The two approaches work equally well. We used the former method above (Choosing Among Models). Here we demonstrate the latter approach.
 
 We first set a random seed so that the results obtained will be reproducible.
 
@@ -793,7 +791,7 @@ mean((lasso.pred - y.test)^2)
 
 This is substantially lower than the test set MSE of the null model and of least squares, and very similar to the test MSE of ridge regression with $\lambda$ chosen by cross-validation.
 
-However, the lasso has a substantial advantage over ridge regression in that the resulting coefficient estimates are sparse. Here we see that 8 of the 19 coefficient estimates are exactly zero. So the lasso model with $\lambda$ chosen by cross-validation contains only eleven variables.
+However, the lasso has a substantial advantage over ridge regression in that the resulting coefficient estimates are sparse, i.e. some of them are exactly zero:
 
 ```{r}
 #| label: lasso-vars-selection
@@ -804,3 +802,4 @@ lasso.coef
 lasso.coef[lasso.coef != 0]
 ```
 
+Here we see that `r sum(lasso.coef[-1] == 0)` of the 19 coefficient estimates are exactly zero. So the lasso model with $\lambda$ chosen by cross-validation contains only `r sum(lasso.coef[-1] != 0)` variables.

@@ -178,7 +178,6 @@ The analysis then is essentially the same as previously. We plot the fitted line
 
 ```{r}
 #| label: plot-stepresults
-
 #| fig-width: 9
 #| fig-height: 8
 pred2 = predict(step2, newdata = list(x = sort(x)), se = TRUE)

@@ -15,18 +15,18 @@ execute:
 
 We learned about 3 types of model validation that help us estimate how well our model might do on data it has never seen before.
 
--   **Train Test Split (TTS)** (aka validation vet approach): We take our data and break it up into two groups, training (used to fit model) and testing (used to see how the model does on data it has never seen before)
--   **K-Fold Cross Validation (KF)**: We take our data and break it up into K groups. We train K different models using a different group as the test set each time. The other K-1 groups are used to train the model.
--   **Leave One Out Cross Validation (LOOCV)**: Like K-Fold but each data point is it's own fold. This means we fit N models (where N is the number of data points) using N-1 data points to train, and 1 data point to test.
+- **Train Test Split (TTS)** (aka validation set approach): We take our data and break it up into two groups, training (used to fit model) and testing (used to see how the model does on data it has never seen before)
+- **K-Fold Cross Validation (KF)**: We take our data and break it up into K groups. We train K different models using a different group as the test set each time. The other K-1 groups are used to train the model.
+- **Leave One Out Cross Validation (LOOCV)**: Like K-Fold but each data point is its own fold. This means we fit $n$ models (where $n$ is the number of data points) using $n-1$ data points to train, and 1 data point to test.
 
 Remember the purpose of a test set is to be UNSEEN data. We should NEVER fit ANYTHING on the test set. In fact we should not even TOUCH the test set until our model is completely done training.
 
 # Part I: Iris Data
 
--   `iris` data is a built-in data set in R that contains measurements for 50 flowers in 3 different species and 4 different attributes.
--   `caret` package is short for Classification And Regression Training. This is a useful tool for data splitting, pre-processing, feature selection and model tuning. In this simple example I will use this package to illustrate cross validation methods.
--   `dplyr` package is a commonly used tool for data manipulation.
--   `tidyverse` package is for data manipulation and visualization (with `dplyr` included).
+- `iris` data is a built-in data set in R that contains 4 measurements for 150 flowers, 50 from each of 3 species.
+- `caret` package is short for Classification And Regression Training. This is a useful tool for data splitting, pre-processing, feature selection and model tuning. In this simple example I will use this package to illustrate cross validation methods.
+- `dplyr` package is a commonly used tool for data manipulation.
+- `tidyverse` package is for data manipulation and visualization (with `dplyr` included).
 
 ```{r}
 #| label: load-pckgs
@@ -41,22 +41,22 @@ data(iris)
 str(iris)
 ```
 
-To determine whether the designed model is performing well, we need to use the observations that are not being used during the training of the model. Therefore the test set will serve as the unseen data, then the values of the dependent variables are predicted and model accuracy will be evaluated based on the difference between actual values and predicted values of the dependent variable. We use following model performance metrics (consult lecture slides for more information):
+To determine whether the designed model is performing well, we need to use the observations that are not being used during the training of the model. Therefore the test set will serve as the unseen data, then the values of the dependent variables are predicted and model accuracy will be evaluated based on the difference between actual values and predicted values of the dependent variable. We use the following model performance metrics (consult lecture slides for more information):
 
--   $R^2$
--   Rooted Mean Squared Error (RMSE)
--   Mean Absolute Error (MAE)
+- $R^2$
+- Root Mean Squared Error (RMSE)
+- Mean Absolute Error (MAE)
 
-Each methods below will be conducted in four steps:
+Each method below is carried out in four steps:
 
--   **Data splitting**: split the data set into different subsets.
--   **Training**: build the model on the training data set.
--   **Testing**: apply the resultant model to the unseen data (testing data set) to predict the outcome of new observations.
--   **Evaluating**: calculate prediction error using the model performance metrics.
+- **Data splitting**: split the data set into different subsets.
+- **Training**: build the model on the training data set.
+- **Testing**: apply the resultant model to the unseen data (testing data set) to predict the outcome of new observations.
+- **Evaluating**: calculate prediction error using the model performance metrics.
 
-## Test-Train-split
+## Train-Test Split (Validation Set Approach)
 
-In this approach, the available data is divided into two subsets: a training set and a validation set. The training set is used to train the model, and the validation set is used to evaluate its performance. Predictions done by this method could be largely affected by the subset of observations used in testing set. If the test set is not representative of the entire data, this method may lead to overfitting.
+In this approach, the available data is divided into two subsets: a training set and a validation set. The training set is used to train the model, and the validation set is used to evaluate its performance. The estimated test error can depend strongly on which observations happen to end up in the test set. If the test set is not representative of the entire data, the estimate of the test error can be far off (too optimistic or too pessimistic).
 
 ```{r}
 #| label: data-split-tts
@@ -72,7 +72,7 @@ train.index.vsa <- createDataPartition(iris$Species, p= 0.8, list = FALSE)
 train.vsa <- iris[train.index.vsa,]
 test.vsa <- iris[-train.index.vsa,]
 
-# see how the the subsets are randomized
+# see how the subsets are randomized
 role = rep('train',nrow(iris))
 role[-train.index.vsa] = 'test'
 ggplot(data = cbind(iris,role)) + 
@@ -85,7 +85,7 @@ ggplot(data = cbind(iris,role)) +
 ```{r}
 #| label: model-fit
 #| message: false
-### Training: linear model is fit using all availbale predictors
+### Training: linear model is fit using all available predictors
 model.vsa <- lm(Petal.Width ~., data = train.vsa)
 
 
@@ -165,12 +165,19 @@ model.kfold
 
 ## Let's summarize the results
 
-| CV method      | RMSE   |     R2 |  MAE   |
-|----------------|:-------|-------:|:------:|
-| Validation Set | 0.1675 | 0.9498 | 0.1288 |
-| LOOCV          | 0.1706 | 0.9496 | 0.1268 |
-| K-Fold         | 0.1704 | 0.9514 | 0.1289 |
-| K-Fold repeat  | 0.1704 | 0.9514 | 0.1289 |
+```{r}
+#| label: iris-summary
+tibble(
+  `CV method` = c("Validation set", "LOOCV", "K-fold (K = 5)", "Repeated K-fold (5 folds x 3)"),
+  RMSE = c(RMSE(predictions.vsa, test.vsa$Petal.Width), model.loocv$results$RMSE,
+           model.kfold$results$RMSE, model.rkfold$results$RMSE),
+  R2   = c(R2(predictions.vsa, test.vsa$Petal.Width), model.loocv$results$Rsquared,
+           model.kfold$results$Rsquared, model.rkfold$results$Rsquared),
+  MAE  = c(MAE(predictions.vsa, test.vsa$Petal.Width), model.loocv$results$MAE,
+           model.kfold$results$MAE, model.rkfold$results$MAE)
+) |>
+  knitr::kable(digits = 4)
+```
 
 ### Question
 
@@ -178,17 +185,17 @@ model.kfold
 
 # Part II: KNN Regression Simulation
 
-## KNN classifier algorithm (for univariate $x$'s and binary $y$'s)
+## KNN regression algorithm (for a univariate $x$ and a continuous $y$)
 
 We create a function called `KNN`⁠ for performing KNN regression using the following arguments:
 
--   $x_0$ as the new point at which we wish to predict $y$
--   ${\bf x} = (x_1,x_2, \dots, x_n)$ as the vector of training $x$'s
--   ${\bf y} = (y_1,y_2, \dots, y_n)$ as the vector of training $y$'s
--   $K$ as number of neighbors to use
--   $\hat{y}_0$ as the predicted value of $y$ at $x_0$
+- $x_0$ as the new point at which we wish to predict $y$
+- ${\bf x} = (x_1,x_2, \dots, x_n)$ as the vector of training $x$'s
+- ${\bf y} = (y_1,y_2, \dots, y_n)$ as the vector of training $y$'s
+- $K$ as number of neighbors to use
+- $\hat{y}_0$ as the predicted value of $y$ at $x_0$
 
-The function calculates the Euclidean distance between $x_0$ and each of the $x_i$'s in the training set $(x_1, x_2, \dots, x_n)$. Then we order them from nearest to furthest away and takes the mean of the $y$ values of the $K$ nearest points yielding the predicted value of $y$:
+The function calculates the distance $|x_i - x_0|$ between $x_0$ and each of the $x_i$'s in the training set $(x_1, x_2, \dots, x_n)$ (the Euclidean distance in one dimension). Then it orders them from nearest to furthest away and takes the mean of the $y$ values of the $K$ nearest points yielding the predicted value of $y$:
 
 ```{r}
 #| label: KNNreg-fnct
@@ -220,7 +227,7 @@ f = function(x) { cos(x) }
 y = f(x) + sigma*rnorm(n)  
 ```
 
-Let's plot of the training data
+Let's plot the training data:
 
 ```{r}
 #| label: plot-sim-data
@@ -228,12 +235,12 @@ Let's plot of the training data
 #| warning: false
 #| fig-height: 7
 #| fig-width: 9
-plot(x,y,col=2,pch=20,cex=2)  # plot training data
+plot(x,y,col="#2A9191",pch=20,cex=2)  # plot training data
 x_grid = seq(from=0, to=5, by=0.01)  # grid of x values for plotting f(x) values
 lines(x_grid,f(x_grid))  # plot true f(x) values for the grid
 ```
 
-Now we run the `KNN` function to predict $y$ at each point on the grid of $x$ values. For that we need to define $K$, that is number of nearest neighbors to use. We start with setting it equal to 1 but this can be changed later as an exercise.
+Now we run the `KNN` function to predict $y$ at each point on the grid of $x$ values. For that we need to define $K$, that is number of nearest neighbors to use. We start with $K = 5$; changing it is part of the exercise below.
 
 ```{r}
 #| label: KNN-5
@@ -249,10 +256,10 @@ Next we add the predicted values to our plot:
 #| warning: false
 #| fig-height: 7
 #| fig-width: 9
-plot(x,y,col=2,pch=20,cex=2)  # plot training data
+plot(x,y,col="#2A9191",pch=20,cex=2)  # plot training data
 title(paste("K =",K))
 lines(x_grid,f(x_grid))  # plot true f(x) values
-lines(x_grid,y_grid_hat,col=4)  # plot predicted y values 
+lines(x_grid,y_grid_hat,col="#EF8E3B",lwd=2)  # plot predicted y values 
 ```
 
 ### Question
@@ -261,7 +268,7 @@ lines(x_grid,y_grid_hat,col=4)  # plot predicted y values
 
 ## K-Fold Cross Validation
 
-Now we are going to use cross validation to estimate test performance of the KNN classifier. We set number of neighbors as $K=1$ and use the 10-fold cross validation. We do a random ordering of all the available data, and initialize a vector to hold MSE for each fold. For each fold, we then create a training and test (hold one out/validation) set, run KNN at each $x$ in this test set (the one left out), and compute MSE on this test set. Then we average the MSE over all folds to obtain the CV estimate of test MSE:
+Now we are going to use cross validation to estimate the test performance of KNN regression. We set the number of neighbors to $K=1$ and use 10-fold cross validation. We randomly order the available data and initialize a vector to hold the MSE for each fold. For each fold, we then create a training set and a test set (the held-out fold), run KNN at each $x$ in this test set (the one left out), and compute MSE on this test set. Then we average the MSE over all folds to obtain the CV estimate of test MSE:
 
 ```{r}
 #| label: Kfolds
@@ -279,7 +286,7 @@ MSE_cv = mean(MSE_fold)
 MSE_cv
 ```
 
-Next we compare with the ground truth estimate of test performance, given this training set. Because this is a simulation example, we can generate lots of test data. We simulate $x$'s and $y$'s from the true data generating process. Then we run the KNN classifier at each $x$ in the test set and compute the MSE on the test set:
+Next we compare with the ground truth estimate of test performance, given this training set. Because this is a simulation example, we can generate lots of test data. We simulate $x$'s and $y$'s from the true data generating process. Then we run KNN regression at each $x$ in the test set and compute the MSE on the test set:
 
 ```{r}
 #| label: test-set-sims
@@ -297,13 +304,19 @@ MSE_test
 MSE_cv
 ```
 
-Be careful when calculating the *root* MSE (RMSE) since it corresponds to root mean squared error or square root of MSE: Let's try with
+Be careful when calculating the *root* MSE (RMSE): it is the square root of the (averaged) MSE, not the average of the fold-wise RMSEs. Let's compare:
 
 ```{r}
 sqrt(MSE_test)  # test RMSE
 sqrt(mean(MSE_fold))  # sqrt of MSE_cv
 mean(sqrt(MSE_fold))  # can we use this?
 ```
+
+::: {.callout-tip collapse="true"}
+### Answer
+
+No. The CV estimate of the RMSE is `sqrt(mean(MSE_fold))`. Averaging the square roots gives a different (smaller) number, because the square root of an average is not the average of the square roots.
+:::
 
 ## Leave-One Out Cross Validation
 
@@ -329,7 +342,7 @@ MSE_test
 
 ## Hyperparameter Tuning: Choosing Model Settings
 
-With the following example, we will illustrate how to use cross validation to choose the optimal number of neighbors $K$ in KNN. We start with a rather high number of $K$ to try for KNN ($K=30$) and use 10 folds for each of these cases in the cross validation. Then we do a random ordering of data and initialize vector for holding MSE's. For each number of folds in the range, we compute the training and test set as before (this is again the validation set). For each $K$ up to 30, we then run KNN at each $x$ in the test set (the one left out), and compute MSE on the this test set. We average across folds to obtain CV estimate of test MSE for each $K$ and plot the results:
+With the following example, we will illustrate how to use cross validation to choose the optimal number of neighbors $K$ in KNN. We try $K = 1, \dots, 18$ and use 10 folds. (With $n = 20$ and 10 folds, each training set has only 18 points, so $K$ cannot be larger than 18.) We randomly order the data and initialize a matrix for holding the MSEs. For each fold, we form the training and test set as before. For each $K$, we then run KNN at each $x$ in the test set (the held-out fold) and compute the MSE on this test set. We average across folds to obtain CV estimate of test MSE for each $K$ and plot the results:
 
 ```{r}
 #| label: plot-cvfolds
@@ -337,7 +350,7 @@ With the following example, we will illustrate how to use cross validation to ch
 #| warning: false
 #| fig-height: 7
 #| fig-width: 9
-K_max = 30 
+K_max = 18   # at most the size of each training set (n - n/nfolds = 18)
 nfolds = 10  
 permutation = sample(1:n)  
 MSE_fold = matrix(0,nfolds,K_max)  
@@ -352,7 +365,7 @@ for (j in 1:nfolds) {
 MSE_cv = colMeans(MSE_fold)  
 ```
 
-We plot CV estimate of test MSE against number of neighbors $K=1,2,\dots,30$, and choose the value of $K$ that minimizes estimated test MSE. Compare with a ground truth estimate of test performance by using the chosen number of $K$ and running KNN on each $x$ in the test set (denoted `x_test` above).
+We plot the CV estimate of test MSE against the number of neighbors $K=1,2,\dots,18$, and choose the value of $K$ that minimizes estimated test MSE. Compare with a ground truth estimate of test performance by using the chosen number of $K$ and running KNN on each $x$ in the test set (denoted `x_test` above).
 
 ```{r}
 #| label: plot-MSE-K
@@ -361,16 +374,27 @@ plot(1:K_max, MSE_cv, pch=19)  # plot CV estimate of test MSE for each K
 # Choose the value of K that minimizes estimated test MSE
 K_cv = which.min(MSE_cv)
 K_cv
+
+# Ground truth: test MSE of KNN with the chosen K on the large simulated test set
+y_test_hat = sapply(x_test, function(x0) { KNN(x0, x, y, K_cv) })
+MSE_test_Kcv = mean((y_test - y_test_hat)^2)
+MSE_cv[K_cv]   # CV estimate for the chosen K
+MSE_test_Kcv   # ground truth for the chosen K
 ```
 
 ### Question?
 
-> Why do you think the test performance estimate for the chosen $K$ tend to be smaller than the ground truth estimate of test performance in this example?
+> Why do you think the CV estimate of test MSE for the chosen $K$ tends to be smaller than the ground truth estimate of test performance in this example?
 
 ::: {.callout-tip collapse="true"}
 ### Answer
 
-$MSE_{cv}(K_{cv})$ may systematically underestimate or overestimate test MSE! There are two sources of bias: $K_{cv}$ is the minimum, and the pseudo-training set is smaller than $n$.
+$MSE_{cv}(K_{cv})$ can be biased in both directions, for two reasons:
+
+-   **Selection:** $K_{cv}$ was chosen *because* its CV error is the smallest. The minimum of noisy estimates tends to be too small (optimistic).
+-   **Smaller training sets:** each pseudo-training set has fewer than $n$ points, which tends to make the CV error too large (pessimistic).
+
+When the CV estimate is smaller than the ground truth, the selection effect dominates. To get an honest estimate for the chosen $K$, we would need data not used for choosing $K$ (e.g. nested CV).
 :::
 
 ## Choosing the number of folds
@@ -395,7 +419,7 @@ y_test_hat = sapply(x_test, function(x0) { KNN(x0, x, y, K) })
 MSE_test = mean((y_test - y_test_hat)^2)  
 ```
 
-Next, we repeatedly run CV for a range of number of folds `nfolds` up to maximum $n=20$ (same as $n$ above in our simulated data). We repeat the simulation 200 times, and for each repetition and number of folds, we split the training data into training and test (hold one out/validation set). We run KNN at each $x$ in this test set and compute MSE. We then average the MSE's for each case with a different number of folds:
+Next, we repeatedly run CV for a range of numbers of folds, from `nfolds` $= 2$ up to the maximum $n=20$ (LOOCV) (same as $n$ above in our simulated data). We repeat this 200 times, and for each repetition and number of folds, we split the data into training sets and held-out folds. We run KNN at each $x$ in this test set and compute MSE. We then average the MSE's for each case with a different number of folds:
 
 ```{r}
 #| label: mse-cvfolds
@@ -403,7 +427,7 @@ nfolds_max = n  # maximum value of nfolds to use for CV
 nreps = 200  # number of times to repeat the simulation
 MSE_cv = matrix(0,nreps,nfolds_max)  
 for (r in 1:nreps) {  
-    for (nfolds in 1:nfolds_max) {
+    for (nfolds in 2:nfolds_max) {   # nfolds = 1 would leave no training data
         permutation = sample(1:n) 
         MSE_fold = rep(0,nfolds)  
         for (j in 1:nfolds) {
@@ -415,6 +439,8 @@ for (r in 1:nreps) {
         MSE_cv[r,nfolds] = mean(MSE_fold)
     }
 }
+MSE_cv = MSE_cv[, -1]   # drop the unused column for nfolds = 1
+nfolds_range = 2:nfolds_max
 ```
 
 We compute the MSE, bias, and variance of the CV estimate of test MSE, for each value of nfolds and plot MSE, bias\^2, and variance of the CV estimate, for each value of nfolds.
@@ -430,30 +456,30 @@ bias = colMeans(MSE_cv) - MSE_test
 variance = apply(MSE_cv,2,var)
 
 # plot of MSE, bias^2 and variance against number of folds
-plot(1:nfolds_max, type="n", ylim=c(0,max(mse[2:nfolds_max])*1.1), xlab="nfolds", ylab="mse", main="MSE of the CV estimates")
-lines(1:nfolds_max, mse, col=1, lty=2, lwd=2, ylim=c(0,0.2))
-lines(1:nfolds_max, bias^2, col=2, lwd=2)
-lines(1:nfolds_max, variance, col=4, lwd=2)
-legend("topright", legend=c("mse","bias^2","variance"), col=c(1,2,4), lwd=2)
+plot(nfolds_range, mse, type="n", ylim=c(0,max(mse)*1.1), xlab="nfolds", ylab="mse", main="MSE of the CV estimates")
+lines(nfolds_range, mse, col=1, lty=2, lwd=2)
+lines(nfolds_range, bias^2, col="#EF8E3B", lwd=2)
+lines(nfolds_range, variance, col="#2A9191", lwd=2)
+legend("topright", legend=c("mse","bias^2","variance"), col=c(1,"#EF8E3B","#2A9191"), lty=c(2,1,1), lwd=2)
 
 # plot bias against number of folds
-plot(1:nfolds_max, bias)
-lines(1:nfolds_max, bias, col=2, lwd=2)
+plot(nfolds_range, bias, xlab="nfolds")
+lines(nfolds_range, bias, col="#2A9191", lwd=2)
 ```
 
 ### Question
 
-In the above plot below, why do you think the bias of the CV estimate of test MSE is always positive?
+In the plot above, why is the bias of the CV estimate of test MSE positive (i.e. CV overestimates the test MSE)?
 
 ::: {.callout-tip collapse="true"}
 ### Answer
 
-Because the "pseudo"-training set (each fold) is smaller than the training set.
+Because each "pseudo"-training set (all folds except the held-out one) is smaller than the full training set, so the fitted models are slightly worse than the model fitted on all $n$ points. The bias shrinks as `nfolds` grows, because the pseudo-training sets get closer to $n$.
 :::
 
 # Part III: Amazon Books
 
-Let's continue with our example from our earlier practical 2, where we fit a linear regression model to predict `Amazon Price`on books. We now include model validation. Read the data as before:
+Let's continue with our example from our earlier practical 2, where we fit a linear regression model to predict `Amazon.Price` of books. We now include model validation. Read the data as before:
 
 ```{r}
 #| label: lm-fit
@@ -485,8 +511,6 @@ colnames(ama) <- c(
   "Weight.oz"
 )
 
-# Drop missing values
-ama <- ama %>% drop_na() # using pipes from magrittr in tidyverse
 
 # Set up X and y
 predictors <- c("List.Price", "NumPages", "Weight.oz", "Thick", "Height", "Width")
@@ -498,14 +522,20 @@ y <- ama$Amazon.Price
 
 ## K-Fold Cross Validation
 
-Now we cross validate as follows: - 5-fold CV - z-score predictors inside each fold - Train/test split per fold - Fit linear regression - Compute train & test MSE/MAE - Print per-fold metrics + averages - returns clean summary tables
+Now we cross validate as follows:
 
-Note also that we the package called `Metrics` here (which you loaded earlier):
+- 5-fold CV
+- z-score predictors inside each fold
+- Train/test split per fold
+- Fit linear regression
+- Compute train & test MSE/MAE
+- Print per-fold metrics + averages
+- returns clean summary tables
+
+Note also that we use the package called `Metrics` here (functions `mse()` and `mae()`) (which you loaded earlier):
 
 ```{r}
 #| label: cv-kfold5
-
-set.seed(123)
 
 # Set up 5-fold cross validation indices
 set.seed(123)
@@ -572,7 +602,14 @@ kfold_summary
 
 ## Leave-One-Out Cross Validation
 
-The below code does the following: loads & cleans the data - extracts predictors and response - performs LOOCV manually - z-scores inside each fold - computes train/test MSE & MAE - returns clean summary tables
+The below code does the following:
+
+- loads & cleans the data
+- extracts predictors and response
+- performs LOOCV manually
+- z-scores inside each fold
+- computes train/test MSE & MAE
+- returns clean summary tables
 
 ```{r}
 #| label: cv-loo
@@ -683,45 +720,32 @@ ggplot(results_long, aes(x = Metric, y = Value, fill = Method)) +
        x = "",
        y = "Error") +
   theme_minimal(base_size = 14) +
-  scale_fill_brewer(palette = "Set2")
+  scale_fill_manual(values = c("#2A9191", "#EF8E3B"))
 ```
 
 ### Questions
 
 Using the above plot, what can you conclude about:
 
-1.  How well the linear regression model generalizes to new data, and
-2.  Which validation method you would use to estimate the linear regression model’s test error, and why?
+1.  how well the linear regression model generalizes to new data,
+2.  which validation method you would use to estimate the linear regression model’s test error, and why, and
 3.  Using these results, explain how the bias–variance tradeoff helps us understand why K-Fold CV and LOOCV give slightly different test errors, even though both methods fit the same model on nearly the same data. What do your results suggest about how bias and variance differ between K-Fold CV and LOOCV for this problem?
 
 ::: {.callout-tip collapse="true"}
 ### Answer
 
-Both K-Fold CV and LOOCV are applied to *the same* linear regression model; the only thing that changes is how we estimate its out-of-sample error, not the model itself.
+Both K-fold CV and LOOCV are applied to *the same* linear regression model; the only thing that changes is how we estimate its out-of-sample error.
 
-From the plot:
+1.  **Generalization:** the estimated test MSE (K-fold: `r round(kfold_summary$Mean_Test_MSE, 2)`, LOOCV: `r round(loo_summary$Mean_Test_MSE, 2)`) is higher than the training MSE (`r round(kfold_summary$Mean_Train_MSE, 2)`), as expected, but not dramatically so. The model generalizes reasonably well and does not appear to be strongly overfitting. The training MSEs are almost identical for both methods, because each training set contains almost the same data.
 
--   **Train MSE/MAE** are almost identical for K-Fold and LOOCV, which indicates that the fitted `lm` model itself is behaving the same in both setups (as expected, since it’s the same model and same data).
--   **Test MSE** is *slightly lower* for K-Fold than for LOOCV, and **Test MAE** is essentially the same. This suggests that, for this `lm` model, K-Fold gives an estimate of test error that is at least as good as (and in this case a bit better than) LOOCV.
+2.  **Which method:** both give very similar estimates. Note that a *lower* CV estimate is not a *better* estimate: both estimate the same unknown test error. In practice, 5- or 10-fold CV is the usual choice: it needs only 5 (or 10) fits instead of $n$ and has lower variance. (For linear regression specifically, LOOCV can also be computed from a single fit using the hat values, so cost is not an issue there.)
 
-1.  The `lm` model’s **generalization performance** appears very similar under both methods, with K-Fold showing marginally better test MSE, and\
-2.  **LOOCV is far more computationally expensive** (it refits `lm` once per observation, versus only 5 times for 5-fold CV),
+3.  **Bias–variance:**
 
-The reasonable choice is to use **K-Fold CV** to evaluate this linear regression model. It provides a practically equivalent (or slightly better) estimate of the `lm` model’s test error at a much lower computational cost.
+    -   **LOOCV** trains on $n-1$ observations each time, so its estimate has **low bias**. But the $n$ training sets are almost identical, so the $n$ fitted models are highly correlated; averaging highly correlated errors does not reduce variance much, so the estimate has **higher variance**.
+    -   **K-fold CV** trains on fewer observations ($4/5$ of the data for $K = 5$), so it tends to **overestimate** the test error slightly (**higher bias**), but its folds overlap less, giving **lower variance**.
 
-3.  The bias–variance tradeoff explains the small differences we observe between K-Fold CV and LOOCV in the plot.
-
--   **LOOCV** uses almost the full dataset for every training fold, so its estimates have
-    -   **lower bias** (its training sets closely mimic the full dataset)\
-    -   **higher variance** (each fold differs by only one observation, making the fitted model extremely sensitive to individual points)
--   **K-Fold CV**, in contrast, uses smaller training sets and reshuffles data more substantially between folds, leading to
-    -   **slightly higher bias**\
-    -   **lower variance**
-
-In our results, the test MSE for LOOCV is only slightly lower than K-Fold’s, which is consistent with LOOCV’s lower bias.\
-However, the difference is small, and K-Fold’s lower variance means it typically provides a more stable estimate of true generalization error.
-
-Thus, the bias–variance tradeoff helps explain why LOOCV and K-Fold CV produce similar but not identical estimates: LOOCV trades stability (higher variance) for slightly lower bias, whereas K-Fold provides a more reliable, lower-variance estimate of the model’s test error.
+    The small difference between the two estimates here is consistent with this: they estimate the same quantity with slightly different bias and variance, and on a single data set the difference is mostly noise.
 :::
 
 ## Assumption Checks with TTS, KFold, LOO
@@ -774,7 +798,7 @@ assump_train <- tibble(
 
 ggplot(assump_train, aes(x = predicted, y = errors)) +
   geom_point() +
-  geom_hline(yintercept = 0, color = "red", linetype = "dashed") +
+  geom_hline(yintercept = 0, color = "#2A9191", linetype = "dashed") +
   theme_minimal() +
   labs(title = "Residuals vs Fitted (Train Data)")
 ```
@@ -874,8 +898,8 @@ p_mse <- ggplot(mse_df, aes(x = Fold, y = MSE, fill = Set)) +
 p_resid / p_mse
 ```
 
-The residual plots across the five folds show that the linear regression model behaves consistently regardless of how the data is split. Residuals remain centered around zero with a similar spread in each fold, suggesting that the model does not exhibit major bias and performs stably across training subsets. There is some mild heteroscedasticity, as errors tend to increase for higher predicted values, and a few outliers appear in each fold, which is expected in real-world price data.
+Look at the residual plots across the five folds: if the model behaves consistently regardless of how the data is split, the residuals are centered around zero with a similar spread in each fold, which suggests no major bias and stable performance across training subsets. Check also for heteroscedasticity (e.g. errors growing for higher predicted values) and for outliers, which are common in real-world price data.
 
-The train and test MSE values show the expected pattern: training error is slightly lower than test error in every fold. Most folds have test MSE values in a similar range, indicating that the model generalizes reliably. Fold 1 exhibits a noticeably higher test MSE than the others, which likely reflects sampling variability rather than a structural issue with the model.
+In the train/test MSE plot, we expect training error to be somewhat lower than test error in every fold. If most folds have test MSE values in a similar range, the model generalizes reliably; a single fold with a noticeably higher test MSE usually reflects sampling variability (e.g. a few unusual books in that fold) rather than a structural problem with the model.
 
-Overall, the K-Fold results suggest that the linear regression model fits reasonably well, generalizes consistently across folds, and does not appear to be severely overfitting, although prediction accuracy decreases somewhat for higher-priced books.
+Overall, if these patterns hold in your output, the K-fold results suggest that the linear regression model fits reasonably well, generalizes consistently across folds, and is not severely overfitting, although prediction accuracy may decrease for higher-priced books.
