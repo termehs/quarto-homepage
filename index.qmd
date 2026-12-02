@@ -102,6 +102,34 @@ NEWS
 ::: {.column .col-v-center width="70%"}
 
 ## General
+### 02.12.2026:
+
+:::: {.columns}
+::: {.column width="20%"}
+[![](static/img/book-cover.png)](https://www.routledge.com/R-for-Social-Network-Analysis/Shafie-Schoch/p/book/9781041145899)
+:::
+
+::: {.column width="3%"}
+:::
+
+::: {.column width="70%"}
+Our book, **R for Social Network Analysis**, written with David Schoch, comes out on **23 December**! 📚
+
+It arrives just in time for Christmas (because nothing says merry quite like R and network analysis) 🎄✨
+
+
+::: {.callout-tip appearance="simple"}
+## Get the book
+
+- 📖 **Print & eBook** from Routledge: [R for Social Network Analysis](https://www.routledge.com/R-for-Social-Network-Analysis/Shafie-Schoch/p/book/9781041145899)
+- 💻 **Online version** is free. Forever: [schochastics.github.io/R4SNA](https://schochastics.github.io/R4SNA/)
+:::
+
+Happy reading and happy holidays! 🎁
+
+:::
+::::
+
 ### 24.04.2026: Netropy 0.3.0
 The new version of [netropy](/project/seand/#r-package-netropy) is published on CRAN. New functions for divergence tests of goodness of fits + prediction plot heatmaps.
 
